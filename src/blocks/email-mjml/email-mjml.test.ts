@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   createBlock,
   createEmptyDocument,
-  createLegacyDocument,
   DEFAULT_BUTTON_RADIUS,
   headingFontWeight,
   insertBlock,
@@ -37,14 +36,21 @@ function build(document: BlockDocument, texts: TextMap) {
   });
 }
 
+/** An email with one text block, and the key its text is stored under. */
+function oneTextEmail(): { document: BlockDocument; textKey: string } {
+  const text = createBlock('text', 'email', { id: 'btext00001' });
+  const document = insertBlock(createEmptyDocument('email'), text, { parentId: 'root', region: 0, index: 0 });
+  return { document, textKey: textKeyForBlock(OWNER, text, 'html') };
+}
+
 describe('buildEmailMjml', () => {
-  it('renders the legacy document as one classic slot plus preheader and footer', () => {
-    const output = build(createLegacyDocument('email', { edgeToEdgeFirstImage: true }), { [`${OWNER}.content`]: { da: '<p>Hej {{guest.first_name}}</p>' } });
-    expect(output.slots.map((slot) => slot.kind)).toEqual(['preheader', 'classic', 'footer']);
-    const classic = output.slots[1];
-    expect(classic?.kind === 'classic' && classic.edgeToEdgeFirstImage).toBe(true);
-    expect(classic?.kind === 'classic' && classic.raw).toContain('{{guest.first_name}}');
-    expect(output.mjml).toContain(emailSlotToken('classic'));
+  it('renders an email of one text as one slot plus preheader and footer, and keeps tags out of the layout', () => {
+    const { document, textKey } = oneTextEmail();
+    const output = build(document, { [textKey]: { da: '<p>Hej {{guest.first_name}}</p>' } });
+    expect(output.slots.map((slot) => slot.kind)).toEqual(['preheader', 'rich', 'footer']);
+    const text = output.slots[1];
+    expect(text?.kind === 'rich' && text.raw).toContain('{{guest.first_name}}');
+    expect(output.mjml).toContain(emailSlotToken('btext00001'));
     expect(output.mjml).not.toContain('{{');
     expect(output.mjml).toContain('<mj-body background-color="#f5f8fa" width="570px" css-class="email-canvas">');
   });
@@ -129,10 +135,10 @@ describe('buildEmailMjml', () => {
   });
 
   it('leaves the footer out when the email hides it', () => {
-    const legacy = createLegacyDocument('email');
-    const hidden = { ...legacy, root: { ...legacy.root, style: { ...legacy.root.style, showFooter: false } } };
-    const output = build(hidden, { [`${OWNER}.content`]: { da: '<p>Hej</p>' } });
-    expect(output.slots.map((slot) => slot.kind)).toEqual(['preheader', 'classic']);
+    const { document, textKey } = oneTextEmail();
+    const hidden = { ...document, root: { ...document.root, style: { ...document.root.style, showFooter: false } } };
+    const output = build(hidden, { [textKey]: { da: '<p>Hej</p>' } });
+    expect(output.slots.map((slot) => slot.kind)).toEqual(['preheader', 'rich']);
     expect(output.mjml).not.toContain(emailSlotToken('footer'));
   });
 
@@ -172,7 +178,7 @@ describe('buildEmailMjml', () => {
   });
 
   it('puts the card color behind every block and keeps the canvas free of borders, for dark mode', () => {
-    const output = build(createLegacyDocument('email'), {});
+    const output = build(oneTextEmail().document, {});
     expect(output.mjml).toContain('<mj-wrapper padding="0" background-color="#ffffff" css-class="email-card-stack">');
     expect(output.mjml).toContain('<mj-spacer height="20px" padding="0" /></mj-column></mj-section><mj-wrapper');
     expect(output.mjml).not.toContain('border=');

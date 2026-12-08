@@ -105,12 +105,6 @@ export type CoverProps = {
   imageEdits: ImageEditState | null;
 };
 
-/** Content written in the old single rich text editor. Its HTML lives on the owner's `.content` key. */
-export type ClassicProps = {
-  /** Mirrors the legacy edge-to-edge banner option: the first image spans the card. */
-  edgeToEdgeFirstImage: boolean;
-};
-
 export const RSVP_DECLINE_STYLES = ['outline', 'solid'] as const;
 export type RsvpDeclineStyle = (typeof RSVP_DECLINE_STYLES)[number];
 
@@ -267,7 +261,6 @@ export type BlockPropsByType = {
   spacer: SpacerProps;
   columns: ColumnsProps;
   cover: CoverProps;
-  classic: ClassicProps;
   rsvp: RsvpProps;
   calendar: CalendarProps;
   ticket: TicketProps;
@@ -291,7 +284,6 @@ export const BLOCK_TYPES = [
   'spacer',
   'columns',
   'cover',
-  'classic',
   'rsvp',
   'calendar',
   'ticket',
@@ -324,7 +316,6 @@ export type DividerBlock = BlockNodeByType['divider'];
 export type SpacerBlock = BlockNodeByType['spacer'];
 export type ColumnsBlock = BlockNodeByType['columns'];
 export type CoverBlock = BlockNodeByType['cover'];
-export type ClassicBlock = BlockNodeByType['classic'];
 export type RsvpBlock = BlockNodeByType['rsvp'];
 export type CalendarBlock = BlockNodeByType['calendar'];
 export type TicketBlock = BlockNodeByType['ticket'];

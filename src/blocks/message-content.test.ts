@@ -3,11 +3,9 @@ import {
   BLOCK_DEFINITIONS,
   createBlock,
   createEmptyDocument,
-  createLegacyDocument,
   documentFallbackHtml,
   documentPushImage,
   documentPushText,
-  htmlPushText,
   insertBlock,
   insertableBlockTypes,
   removePersonalTicketTags,
@@ -60,12 +58,12 @@ describe('documentPushText', () => {
     expect(output).toBe('Spooky night 😱');
   });
 
-  it('leaves personal ticket QR codes out of classic content and cuts long text at a word', () => {
-    const document = createLegacyDocument('in_app');
+  it('leaves personal ticket QR codes out of a text and cuts long text at a word', () => {
+    const text = createBlock('text', 'in_app', { id: 'btext00009' });
     const long = 'word '.repeat(60);
-    const output = documentPushText(document, {
+    const output = documentPushText(appDocument(text), {
       ownerKey: OWNER,
-      texts: { [`${OWNER}.content`]: { da: `<p>Din billet: {{guest.personal_ticket;;size=180&details=1}}</p><p>${long}</p>` } },
+      texts: { [key(text, 'html')]: { da: `<p>Din billet: {{guest.personal_ticket;;size=180&details=1}}</p><p>${long}</p>` } },
       lang: 'da',
       maxLength: 60,
     });
@@ -75,8 +73,10 @@ describe('documentPushText', () => {
     expect(output.startsWith('Din billet: word')).toBe(true);
   });
 
-  it('cleans legacy HTML bodies the same way', () => {
-    expect(htmlPushText('<p>Hi</p><table><tr><td>QR</td></tr></table><p>See you</p>')).toBe('Hi See you');
+  it('leaves tables out of the text, removes ticket tags and leaves short text alone', () => {
+    const text = createBlock('text', 'in_app', { id: 'btext00010' });
+    const texts = { [key(text, 'html')]: { en: '<p>Hi</p><table><tr><td>QR</td></tr></table><p>See you</p>' } };
+    expect(documentPushText(appDocument(text), { ownerKey: OWNER, texts, lang: 'en' })).toBe('Hi See you');
     expect(removePersonalTicketTags('a {{guest.personal_ticket}} b')).toBe('a  b');
     expect(truncateText('short', 10)).toBe('short');
   });

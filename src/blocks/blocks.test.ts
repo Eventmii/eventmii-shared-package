@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  CLASSIC_BLOCK_ID,
   EDGE_SHAPE_SIZE,
   adjustTopSpacing,
   hasImageEdits,
@@ -8,21 +7,18 @@ import {
   copyBlockTexts,
   createBlock,
   createEmptyDocument,
-  createLegacyDocument,
   diffTextMaps,
   documentTextKeys,
   duplicateBlock,
   findBlockLocation,
   insertBlock,
   isDocumentEmpty,
-  isLegacyOnlyDocument,
   moveBlock,
   orphanedBlockTextKeys,
   parseBlockDocument,
   readLocalized,
   removeBlock,
   setColumnsLayout,
-  textKeyForBlock,
   withDocumentBodies,
   writeLocalized,
   type BlockDocument,
@@ -38,22 +34,6 @@ function documentWith(...types: ('heading' | 'text' | 'button' | 'columns')[]): 
   }
   return document;
 }
-
-describe('legacy document', () => {
-  it('reads the owner content key through the classic block', () => {
-    const document = createLegacyDocument('email', { edgeToEdgeFirstImage: true });
-    const classic = document.blocks[CLASSIC_BLOCK_ID];
-    expect(classic?.type).toBe('classic');
-    expect(classic && textKeyForBlock(OWNER, classic, 'html')).toBe(`${OWNER}.content`);
-    expect(isLegacyOnlyDocument(document)).toBe(true);
-  });
-
-  it('stops being legacy-only once another block is added', () => {
-    const legacy = createLegacyDocument('email');
-    const next = insertBlock(legacy, createBlock('text', 'email', { taken: legacy.blocks }), { parentId: 'root', region: 0, index: 1 });
-    expect(isLegacyOnlyDocument(next)).toBe(false);
-  });
-});
 
 describe('tree operations', () => {
   it('moves, duplicates and removes blocks', () => {
@@ -196,40 +176,46 @@ describe('document parsing', () => {
     expect(originalImageUrl(props('bimg'), 'https://x.dk/edited.jpg')).toBe('https://x.dk/original.jpg');
   });
 
-  it('turns the old image fullBleed prop into a full-width block', () => {
+  it('rejects containers inside containers', () => {
     const result = parseBlockDocument({
       version: 1,
       surface: 'email',
-      root: { childIds: ['bimg', 'bimg2'] },
+      root: { childIds: ['btext', 'bcols'] },
       blocks: {
-        bimg: { type: 'image', props: { fullBleed: true } },
-        bimg2: { type: 'image', props: { fullBleed: true }, style: { fullWidth: false } },
-      },
-    });
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
-    expect(result.document.blocks.bimg?.style.fullWidth).toBe(true);
-    expect(result.document.blocks.bimg?.props).not.toHaveProperty('fullBleed');
-    expect(result.document.blocks.bimg2?.style.fullWidth).toBe(false);
-  });
-
-  it('rejects containers inside containers and a second classic block', () => {
-    const result = parseBlockDocument({
-      version: 1,
-      surface: 'email',
-      root: { childIds: ['classic', 'bcols', 'bclassic2'] },
-      blocks: {
-        classic: { type: 'classic' },
-        bclassic2: { type: 'classic' },
+        btext: { type: 'text' },
         bcols: { type: 'columns', props: { layout: '50-50' }, children: [['binner'], []] },
         binner: { type: 'columns' },
       },
     });
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.document.root.childIds).toEqual(['classic', 'bcols']);
+    expect(result.document.root.childIds).toEqual(['btext', 'bcols']);
     expect(result.document.blocks.bcols?.children).toEqual([[], []]);
-    expect(result.issues.length).toBeGreaterThanOrEqual(2);
+    expect(result.issues).toEqual(['Block binner (columns) cannot be nested in another container', 'Block binner is not placed in the document']);
+  });
+
+  it('drops a block of a type that does not exist, and says so', () => {
+    // "classic" was the block for content written before blocks existed. It is gone; a document
+    // that names it, or any other unknown type, keeps its other blocks and reports the loss.
+    const result = parseBlockDocument({
+      version: 1,
+      surface: 'email',
+      root: { childIds: ['classic', 'btext'] },
+      blocks: { classic: { type: 'classic', props: { edgeToEdgeFirstImage: true } }, btext: { type: 'text' } },
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.document.root.childIds).toEqual(['btext']);
+    expect(result.document.blocks).not.toHaveProperty('classic');
+    expect(result.issues).toEqual(['Block classic has unknown type classic', 'Block classic is not placed in the document']);
+  });
+
+  it('keeps every text of a block under the block, none on the owner itself', () => {
+    const document = documentWith('heading', 'text', 'button');
+    const keys = documentTextKeys(document, OWNER);
+    expect(keys).toHaveLength(4);
+    for (const key of keys) expect(key.startsWith(`${OWNER}.block.`), key).toBe(true);
+    expect(keys).not.toContain(`${OWNER}.content`);
   });
 
   it('rejects unsafe colors', () => {
@@ -263,7 +249,7 @@ describe('texts', () => {
     expect(orphanedBlockTextKeys(document, OWNER, [`${OWNER}.block.bgone.html`, `${OWNER}.subject`])).toEqual([`${OWNER}.block.bgone.html`]);
   });
 
-  it('summarizes block bodies into legacy content rows for readiness checks', () => {
+  it('summarizes block bodies into content rows for readiness checks', () => {
     const document = documentWith('text');
     const textId = document.root.childIds[0] ?? '';
     const rows = [

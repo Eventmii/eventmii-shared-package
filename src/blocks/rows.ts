@@ -1,5 +1,5 @@
 import { documentPlainText, isDocumentEmpty } from './content';
-import { legacyContentKey } from './keys';
+import { contentKey } from './keys';
 import type { TextMap } from './texts';
 import { LOCALES, type BlockDocument, type Locale } from './types';
 
@@ -26,8 +26,8 @@ function bodySummary(document: BlockDocument, ownerKey: string, texts: TextMap, 
 
 /**
  * Copy of `rows` where every owner with a block document gets a `{owner}.content` row summarizing
- * its blocks per language (empty when that language shows nothing). Checks written for legacy
- * content ("does this email have a body in Danish?") then also understand block emails.
+ * its blocks per language (empty when that language shows nothing). The checks that ask "does
+ * this email have a body in Danish?" read that row.
  * Never render from these rows: the summary is plain text.
  */
 export function withDocumentBodies<T extends TextRowLike>(rows: readonly T[], documents: ReadonlyMap<string, BlockDocument>): T[] {
@@ -35,10 +35,10 @@ export function withDocumentBodies<T extends TextRowLike>(rows: readonly T[], do
   const summaries = new Map<string, TextRowLike>();
   for (const [ownerKey, document] of documents) {
     const texts = textMapFromRows(rows, ownerKey);
-    const contentKey = legacyContentKey(ownerKey);
-    const summary: TextRowLike = { key: contentKey };
+    const summaryKey = contentKey(ownerKey);
+    const summary: TextRowLike = { key: summaryKey };
     for (const lang of LOCALES) summary[lang] = bodySummary(document, ownerKey, texts, lang) || null;
-    summaries.set(contentKey, summary);
+    summaries.set(summaryKey, summary);
   }
 
   const result = rows.map((row) => {

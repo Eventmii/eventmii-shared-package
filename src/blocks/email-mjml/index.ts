@@ -53,7 +53,6 @@ export type EmailShellTheme = {
 export type EmailSlot =
   /** `textColor` is the block's resolved color; headings and links inside the rich text take it too. */
   | { id: string; kind: 'rich'; blockId: string; raw: string; textColor: string }
-  | { id: string; kind: 'classic'; blockId: string; raw: string; padding: Padding; edgeToEdgeFirstImage: boolean }
   | { id: string; kind: 'button'; blockId: string; raw: string; anchorStyle: string }
   /** Calendar buttons from a calendar tag: the server restyles each link and aligns the row. */
   | { id: string; kind: 'calendar'; blockId: string; raw: string; anchorStyle: string; align: Align }
@@ -71,9 +70,9 @@ export type EmailMjmlInput = {
   headCss?: string;
   /** Rewrites image URLs, e.g. storage hosts to the public CDN. */
   transformUrl?: (url: string) => string;
-  /** Inner card width in px. Defaults to the legacy 570. */
+  /** Inner card width in px. Defaults to 570. */
   cardWidth?: number;
-  /** Canvas above and below the card in px. Defaults to the legacy 20. */
+  /** Canvas above and below the card in px. Defaults to 20. */
   canvasPadding?: number;
 };
 
@@ -318,19 +317,6 @@ function renderElement(block: BlockNode, ctx: RenderContext, width: number, nest
         `text-align: ${block.props.align}`,
       ].join('; ');
       return `<mj-text padding="${paddingAttr(padding)}" align="${textAlign(block.props.align)}"${bg}><h${level} style="${style}">${emailSlotToken(block.id)}</h${level}></mj-text>`;
-    }
-    case 'classic': {
-      const raw = input.readText(block, 'html');
-      if (!raw.trim()) return '';
-      ctx.slots.push({
-        id: block.id,
-        kind: 'classic',
-        blockId: block.id,
-        raw,
-        padding,
-        edgeToEdgeFirstImage: block.props.edgeToEdgeFirstImage,
-      });
-      return `<mj-text padding="0"${bg}>${emailSlotToken(block.id)}</mj-text>`;
     }
     case 'button': {
       const label = input.readText(block, 'label');
@@ -595,7 +581,7 @@ function coverHeroSize(
 }
 
 /**
- * Builds the MJML for an email. The card matches the legacy shell: 570px wide with 20px of canvas
+ * Builds the MJML for an email. The card is 570px wide with 20px of canvas
  * above and below, footer padded 35px. Everything that depends on the recipient is a slot.
  */
 export function buildEmailMjml(input: EmailMjmlInput): EmailMjmlOutput {

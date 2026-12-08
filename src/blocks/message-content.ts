@@ -101,7 +101,6 @@ export function documentFallbackHtml(document: BlockDocument, options: ContentRe
         break;
       }
       case 'text':
-      case 'classic':
       case 'callout': {
         const html = readContentText(block, 'html', options);
         if (!isBlankHtml(html)) parts.push(block.type === 'callout' ? `<blockquote>${html}</blockquote>` : html);
@@ -205,25 +204,20 @@ function readableText(html: string): string {
 }
 
 /**
- * The text of a notification or a message list preview: headings, text, callouts and classic content
- * in reading order. Buttons, downloads, calendar and ticket buttons and images are left out, so the
+ * The text of a notification or a message list preview: headings, text and callouts in reading
+ * order. Buttons, downloads, calendar and ticket buttons and images are left out, so the
  * text reads as a message. Headings are closed with a full stop when they end without punctuation.
  * Use it on texts that are already filled in for the reader.
  */
 export function documentPushText(document: BlockDocument, options: ContentReadOptions & { maxLength?: number }): string {
   const parts: string[] = [];
   for (const block of readingOrder(document)) {
-    if (block.type !== 'heading' && block.type !== 'text' && block.type !== 'classic' && block.type !== 'callout') continue;
+    if (block.type !== 'heading' && block.type !== 'text' && block.type !== 'callout') continue;
     const text = readableText(readContentText(block, 'html', options));
     if (!text) continue;
     parts.push(block.type === 'heading' && !ENDS_SENTENCE.test(text) ? `${text}.` : text);
   }
   return truncateText(parts.join(' ').replace(/\s+/g, ' ').trim(), options.maxLength ?? PUSH_TEXT_MAX_LENGTH);
-}
-
-/** The same cleanup for content written before blocks: one HTML body. */
-export function htmlPushText(html: string, maxLength = PUSH_TEXT_MAX_LENGTH): string {
-  return truncateText(readableText(html).replace(/\s+/g, ' ').trim(), maxLength);
 }
 
 const IMAGE_SRC_PATTERN = /<img\b[^>]*\ssrc\s*=\s*["'](https:\/\/[^"']+)["']/i;
@@ -237,7 +231,7 @@ export function documentPushImage(document: BlockDocument, options: ContentReadO
     } else if (block.type === 'cover') {
       const src = block.style.backgroundImage;
       if (src && /^https:\/\//i.test(src)) return src;
-    } else if (block.type === 'text' || block.type === 'classic' || block.type === 'callout') {
+    } else if (block.type === 'text' || block.type === 'callout') {
       const html = removePersonalTicketTags(readContentText(block, 'html', options));
       const match = html.match(IMAGE_SRC_PATTERN);
       if (match?.[1]) return match[1];

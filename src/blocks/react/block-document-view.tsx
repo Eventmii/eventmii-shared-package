@@ -180,11 +180,10 @@ function BlockContent({ block, view, theme }: { block: BlockNode; view: ViewCont
         />
       );
     }
-    case 'text':
-    case 'classic': {
+    case 'text': {
       const html = read('html');
       if (isBlankHtml(html)) return null;
-      const props = block.type === 'text' ? block.props : null;
+      const props = block.props;
       return (
         <RichHtml
           html={html}

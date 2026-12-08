@@ -64,7 +64,7 @@ const styleSchema = (fallback: BlockStyle) =>
     })
     .catch(fallback);
 
-/** Horizontal inset that lines block content up with the legacy email body (570px card, 35px sides). */
+/** Horizontal inset of block content in an email (570px card, 35px sides). */
 export const EMAIL_CONTENT_INSET = 35;
 
 /** Default side spacing of a document (`RootStyle.paddingX`). */
@@ -128,7 +128,7 @@ export type BlockDefinition<T extends BlockType = BlockType> = {
   label: string;
   description: string;
   surfaces: readonly Surface[];
-  /** Offered in the "+" menu. Classic blocks only come from legacy content. */
+  /** Offered in the "+" menu. */
   insertable: boolean;
   /** Container blocks hold child blocks in regions (columns). */
   container: boolean;
@@ -228,7 +228,6 @@ const nullableIntIn = (min: number, max: number) =>
     .nullable()
     .catch(null)
     .transform((value) => (value === null || !Number.isFinite(value) ? null : Math.round(Math.min(max, Math.max(min, value)))));
-const classicProps = (): BlockPropsByType['classic'] => ({ edgeToEdgeFirstImage: false });
 const rsvpProps = (): BlockPropsByType['rsvp'] => ({
   showDecline: true,
   direct: true,
@@ -460,23 +459,7 @@ export const BLOCK_DEFINITIONS: { [T in BlockType]: BlockDefinition<T> } = {
     defaultProps: coverProps,
     defaultStyle: () => padded(40),
   },
-  classic: {
-    type: 'classic',
-    label: 'Classic content',
-    description: 'Content written before blocks existed',
-    surfaces: ['email', 'in_app'],
-    insertable: false,
-    container: false,
-    textFields: [{ field: 'html', kind: 'rich', label: 'Content' }],
-    propsSchema: withDefaults(classicProps, { edgeToEdgeFirstImage: z.boolean().catch(false) }),
-    defaultProps: classicProps,
-    defaultStyle: (surface) => ({
-      padding: { top: defaultSideInset(surface), right: 0, bottom: 0, left: 0 },
-      backgroundColor: null,
-      backgroundImage: null,
-      fullWidth: false,
-    }),
-  },
+
   rsvp: {
     type: 'rsvp',
     label: 'RSVP buttons',

@@ -18,7 +18,6 @@ export function blockHasContent(block: BlockNode, options: ReadOptions): boolean
   switch (block.type) {
     case 'heading':
     case 'text':
-    case 'classic':
     case 'callout':
       return !isBlankHtml(read(block, 'html', options));
     case 'button':
@@ -56,7 +55,7 @@ export function documentPlainText(document: BlockDocument, options: ReadOptions)
   for (const id of orderedBlockIds(document)) {
     const block = document.blocks[id];
     if (!block) continue;
-    if (block.type === 'heading' || block.type === 'text' || block.type === 'classic' || block.type === 'callout') {
+    if (block.type === 'heading' || block.type === 'text' || block.type === 'callout') {
       const text = stripHtml(read(block, 'html', options));
       if (text) parts.push(text);
     } else if (block.type === 'button') {
@@ -82,9 +81,9 @@ export function copyBlockTexts(texts: TextMap, ownerKey: string, document: Block
     const block = document.blocks[newId] ?? document.blocks[oldId];
     if (!block) continue;
     for (const { field } of BLOCK_DEFINITIONS[block.type].textFields) {
-      const source = texts[textKeyForBlock(ownerKey, { id: oldId, type: block.type }, field)];
+      const source = texts[textKeyForBlock(ownerKey, { id: oldId }, field)];
       if (!source) continue;
-      const targetKey = textKeyForBlock(ownerKey, { id: newId, type: block.type }, field);
+      const targetKey = textKeyForBlock(ownerKey, { id: newId }, field);
       if (next === texts) next = { ...texts };
       next[targetKey] = { ...source };
     }

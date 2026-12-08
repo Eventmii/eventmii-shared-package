@@ -4,7 +4,6 @@ import {
   adjustTopSpacing,
   createBlock,
   createEmptyDocument,
-  createLegacyDocument,
   documentFallbackHtml,
   embedUrlFromInput,
   insertBlock,
@@ -44,17 +43,16 @@ function render(document: BlockDocument, texts: TextMap, extra: Partial<Paramete
 }
 
 describe('page blocks', () => {
-  it('offers the page blocks on pages only, and no classic content', () => {
+  it('offers the page blocks on pages only', () => {
     const page = insertableBlockTypes('page', false);
     expect(page).toEqual(expect.arrayContaining(['banner', 'countdown', 'embed', 'program', 'rsvp', 'callout', 'event_info', 'calendar', 'ticket']));
-    expect(page).not.toContain('classic');
     for (const surface of ['email', 'in_app'] as const) {
       expect(insertableBlockTypes(surface, false)).not.toEqual(expect.arrayContaining(['banner']));
       expect(insertableBlockTypes(surface, false)).not.toContain('countdown');
     }
-    expect(parseBlockDocument(createLegacyDocument('page'), 'page').ok && parseBlockDocument(createLegacyDocument('page'), 'page')).toMatchObject({
-      document: { root: { childIds: [] } },
-    });
+    // A block that is not offered on a surface is not accepted on it either.
+    const withBanner = { version: 1, surface: 'email', root: { childIds: ['bbanner'] }, blocks: { bbanner: { type: 'banner' } } };
+    expect(parseBlockDocument(withBanner, 'email')).toMatchObject({ ok: true, document: { root: { childIds: [] } }, issues: ['Block bbanner (banner) is not allowed in email', 'Block bbanner is not placed in the document'] });
   });
 
   it('repairs page block props', () => {

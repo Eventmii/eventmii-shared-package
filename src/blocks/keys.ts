@@ -4,7 +4,7 @@ import type { BlockDocument, BlockNode } from './types';
 /**
  * Every email, message and page has an owner key: the `event_text` prefix of its content.
  * `communication.{id}`, `email.invitation`, `event-message-override.{id}`, `page.{id}`.
- * Subject, preheader, legacy content and block texts all live below it.
+ * Subject, preheader and block texts all live below it.
  */
 export const OWNER_KEY_PATTERN = /^(?:communication\.[0-9a-f-]{36}|event-message-override\.[0-9a-f-]{36}|page\.[0-9a-f-]{36}|email\.[a-z_]+)$/i;
 
@@ -17,7 +17,12 @@ export function ownerKeyFromContentKey(contentKey: string): string {
   return contentKey.replace(/\.content$/, '');
 }
 
-export function legacyContentKey(ownerKey: string): string {
+/**
+ * `{owner}.content`. For an SMS or a push message it holds the text itself. An email, an in-app
+ * message or a page has a block document instead; for those the key is only ever filled in
+ * memory, with a plain-text summary of the blocks (see `withDocumentBodies`).
+ */
+export function contentKey(ownerKey: string): string {
   return `${ownerKey}.content`;
 }
 
@@ -43,9 +48,8 @@ export function blockTextKey(ownerKey: string, blockId: string, field: TextField
   return `${ownerKey}${BLOCK_SEGMENT}${blockId}.${field}`;
 }
 
-/** The `event_text` key that holds a block field. Classic blocks read the owner's legacy content. */
-export function textKeyForBlock(ownerKey: string, block: Pick<BlockNode, 'id' | 'type'>, field: TextField): string {
-  if (block.type === 'classic' && field === 'html') return legacyContentKey(ownerKey);
+/** The `event_text` key that holds a block field. */
+export function textKeyForBlock(ownerKey: string, block: Pick<BlockNode, 'id'>, field: TextField): string {
   return blockTextKey(ownerKey, block.id, field);
 }
 

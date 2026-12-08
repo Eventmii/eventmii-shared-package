@@ -62,12 +62,6 @@ export function adjustTopSpacing(previous: BlockDocument, next: BlockDocument): 
   return { ...next, root: { ...next.root, style: { ...next.root.style, paddingTop: target } } };
 }
 
-/** Images saved before `style.fullWidth` existed marked edge-to-edge with `props.fullBleed`. */
-function legacyFullBleed(rawBlock: Record<string, unknown>): boolean {
-  const style = rawBlock.style;
-  if (isRecord(style) && typeof style.fullWidth === 'boolean') return false;
-  return rawBlock.type === 'image' && isRecord(rawBlock.props) && rawBlock.props.fullBleed === true;
-}
 
 function stringArray(raw: unknown): string[] {
   return Array.isArray(raw) ? raw.filter((item): item is string => typeof item === 'string') : [];
@@ -101,7 +95,6 @@ export function parseBlockDocument(raw: unknown, expectedSurface?: Surface): Par
   const issues: string[] = [];
   const blocks: Record<string, BlockNode> = {};
   const seen = new Set<string>();
-  let hasClassic = false;
 
   const takeBlock = (id: string, insideContainer: boolean): BlockNode | null => {
     if (seen.has(id)) {
@@ -127,11 +120,6 @@ export function parseBlockDocument(raw: unknown, expectedSurface?: Surface): Par
       issues.push(`Block ${id} (${type}) cannot be nested in another container`);
       return null;
     }
-    if (type === 'classic' && hasClassic) {
-      issues.push(`Block ${id} is a second classic block`);
-      return null;
-    }
-    if (type === 'classic') hasClassic = true;
     seen.add(id);
 
     const node = {
@@ -140,7 +128,6 @@ export function parseBlockDocument(raw: unknown, expectedSurface?: Surface): Par
       props: parseBlockProps(type, rawBlock.props),
       style: parseBlockStyle(type, typedSurface, rawBlock.style),
     } as BlockNode;
-    if (legacyFullBleed(rawBlock)) node.style = { ...node.style, fullWidth: true };
 
     if (definition.container) {
       const count = regionCount(node);
