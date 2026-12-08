@@ -1,0 +1,38 @@
+name: Check
+
+# The package compiles, its unit tests pass and it builds.
+#
+# Runs on every push to main and on every pull request. The apps install this package from a
+# commit of this repository, so a commit that does not build breaks their install.
+#
+# Needs no secrets.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    name: Typecheck, tests and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '26'
+          cache: npm
+
+      # Installing builds the package once already (the prepare script).
+      - run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Build
+        run: npm run build
