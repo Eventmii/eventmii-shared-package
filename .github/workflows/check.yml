@@ -2,15 +2,16 @@ name: Check
 
 # The package compiles, its unit tests pass and it builds.
 #
-# Runs on every push to main and on every pull request. The apps install this package from a
-# commit of this repository, so a commit that does not build breaks their install.
+# Runs on every pull request, and when it is started by hand (Actions, "Check", "Run workflow").
+# It does not run on a push to main: the checks are run on the developer's machine. The apps
+# install this package from a commit of this repository, and each app's own check, which runs
+# before production, installs and builds with that commit.
 #
 # Needs no secrets.
 
 on:
-  push:
-    branches: [main]
   pull_request:
+  workflow_dispatch:
 
 jobs:
   check:
